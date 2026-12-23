@@ -19,14 +19,18 @@ Each round (~15 minutes):
    logged with the actual fallback model name.
 3. **Tirion** (Sonar) executes the change headlessly via `tirion --prompt`.
 4. The target test suite result decides the round status (`done` or
-   `tests_failed`); either way the step is checkpointed and never rerun.
+   `tests_failed`); either way the step is checkpointed and normally not rerun
+   (one exception observed in run 2, round-10 — see below).
    A round that throws is likewise checkpointed as failed, not retried.
    Checkpointed `done` therefore does not by itself prove Tirion changed
    code — per-round model return codes are in `runs/events.jsonl`.
 
-Crash safety, stated narrowly: **a step whose completion was checkpointed
-is never redone after a restart.** A step interrupted mid-flight may rerun,
-so handlers are kept idempotent. A watchdog plus a host ensure-hook restart
+Crash safety, stated narrowly: **checkpointing makes a completed step
+normally not redone after a restart — run 2 observed exactly one
+exception (round-10, below).** A step interrupted mid-flight before
+checkpointing may rerun (round-12 started three times that way, which is
+in-flight retry, not a redo of completed work), so handlers are kept
+idempotent. A watchdog plus a host ensure-hook restart
 the crew after exits and host restarts.
 
 Every event — round starts, SonarQube Cloud snapshots, model calls with
@@ -50,23 +54,43 @@ cut at 21:45:02 CST (round-22 in progress, not counted):
   round-10 completed at 17:32:42, was started again at 17:43:48 after an
   operator restart, and failed at 17:44:18; its checkpoint entry stayed
   `done; tirion_rc=1`. All other checkpointed rounds were not redone.
-- Dead zones (gaps >120s between logged events): 16 segments, 14383s
-  total (~4.00h), longest 1691s. This was not 6 hours of continuous
-  compute; it was a >6h wall-clock run that kept recovering.
+- Where the 23292s went (partitioned from `runs/events.jsonl`):
+  planned inter-round waiting 14366s (the 900s round cadence:
+  `sleep_until_next_round` intervals up to their declared wake time,
+  counted as planned even when the host died during the wait);
+  unexpected dead time 7405s (process absent past the planned wake, or
+  >120s event gaps mid-round, from repeated host restarts);
+  in-round execution 1521s. 14366+7405+1521=23292s. This was not 6
+  hours of continuous compute; it was a >6h wall-clock run that kept
+  recovering. (An earlier draft called all 14383s of >120s event gaps
+  "dead zones"; that conflated planned waiting with host death.)
 - Rounds: 21 checkpointed steps — 16 `round_done`, 5 failed outright
   (round-05..09, missing `npx` on PATH after a host restart).
-- Omega returned rc=0 on every attempted round (5 logged fallbacks to
-  google:gemini-3.5-flash-lite, incl. round-10 where the actual plan came
-  from the fallback model).
+  Full-flow successes (Omega plan + Tirion rc=0 + tests pass): **4/21**.
+  The 21:45 snapshot is not 24/24 rounds: round-22 was in progress
+  (it checkpointed `done` at 21:45:54, Tirion rc=1, just after the
+  snapshot) and round-23/24 had not run.
+- Omega returned rc=0 on every attempted round. 5 `model_switch`
+  events (round-10/12/18/21/22): the primary glm-4.5-flash call carried
+  a 429 flag, so the plan was re-requested from
+  google:gemini-3.5-flash-lite; in round-10 the actual plan came from
+  the fallback model. Round-22's switch is the snapshot's last event
+  (21:45:02); its fallback call returned rc=1 at 21:45:52, after the
+  snapshot, and is not counted above.
 - Tirion returned rc=0 on only 4 rounds (01/02/03/11); 12 of the 16 done
   rounds rc=1, mostly because host restarts reset home-directory
-  permissions that Tirion requires (`chmod go-w ~`). Human interventions:
-  3 (PATH fix + crew restart 17:30, `chmod go-w ~` 17:34 and 20:58 CST).
-- SonarQube Cloud snapshots: 20 ok, 5 timeouts, all logged.
-- Target test suite: 5 tests, passing.
+  permissions that Tirion requires. Human interventions: 3 (PATH fix +
+  crew restart 17:30; `chmod go-w ~` 17:34 and 20:58 CST — both because
+  a host restart had reset home-directory permissions and Tirion was
+  failing rc=1).
+- SonarQube Cloud snapshots: 20 ok + 5 timeouts = 25 attempts, one per
+  `round_start` (25 starts incl. the round-10 duplicate and round-12's
+  three in-flight starts), all logged.
+- Target test suite grew as rounds added tests: 3 pass (round-01) →
+  4 pass (round-02..10) → 5 pass (round-11 onward).
 
 The honest claim is narrower than "an agent worked all night": the crew
-survived repeated host restarts without redoing checkpointed work, every
+survived repeated host restarts redoing checkpointed work only once (round-10), every
 failure is visible in an unedited log, and the morning report states
 exactly which rounds actually changed code.
 
@@ -76,7 +100,8 @@ exactly which rounds actually changed code.
 - `crew/sonar.py` — read-only SonarQube Cloud polling
 - `tasks.json` — the queued tech-debt tasks
 - `target/` — the small codebase the crew improves, with its tests
-- `run-night.sh` — watchdog wrapper (env-injected keys); `drill.sh` — kill drill
+- `run-night.sh` — watchdog wrapper (env-injected keys); `drill.sh` — kill-drill script (the drill itself was not executed in run 2; self-recovery evidence is the 18 `process_start` relaunches, not a drill log)
+- `demo-script.md`, `feedback-form.md` — demo script and submission feedback
 - `runs/` — event log, checkpoint, morning report
 
 ## Tools and models
