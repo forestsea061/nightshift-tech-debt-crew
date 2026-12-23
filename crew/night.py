@@ -78,7 +78,7 @@ def omega_plan(task, sonar):
     rc, out, dur, limited = run_cmd(argv, ROOT, 420, "omega_plan", OMEGA_MODEL)
     if limited or rc != 0:
         log("model_switch", label="omega_plan", from_model=OMEGA_MODEL,
-            to_model="google:gemini-flash-lite", reason="429_or_error")
+            to_model="google:gemini-3.5-flash-lite", reason="429_or_error")
         argv[argv.index("zai")] = "google"
         argv[argv.index("glm-4.5-flash")] = "gemini-3.5-flash-lite"
         rc, out, dur, limited = run_cmd(argv, ROOT, 300, "omega_plan_google",
@@ -95,7 +95,7 @@ def tirion_fix(task, plan):
     )
     argv = [str(Path.home() / ".local/bin/tirion"), "--prompt", prompt]
     rc, out, dur, limited = run_cmd(argv, ROOT, 900, "tirion_fix",
-                                    "tirion-default(gemini-flash-lite)")
+                                    "tirion-default")
     return rc, out
 
 
@@ -170,7 +170,11 @@ def main():
         wait = ROUND_SECONDS - (time.time() - round_started)
         if wait > 0:
             log("sleep_until_next_round", seconds=int(wait))
-            time.sleep(wait)
+            end = time.time() + wait
+            while time.time() < end:
+                time.sleep(min(60, max(1, end - time.time())))
+                if time.time() < end:
+                    log("heartbeat", elapsed_s=int((now() - started).total_seconds()))
     morning_report(ckpt, started_iso)
     log("run_complete", elapsed_s=int((now() - started).total_seconds()),
         steps_done=len(ckpt.state["done"]))

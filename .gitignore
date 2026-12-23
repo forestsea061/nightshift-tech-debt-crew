@@ -2,5 +2,9 @@ __pycache__/
 *.pyc
 .omega/
 runs/*
-!runs/.gitkeep
+!runs/events.jsonl
+!runs/watchdog.log
+!runs/checkpoint.json
+!runs/morning-report.md
+!runs/smoke-20261223.md
 .env

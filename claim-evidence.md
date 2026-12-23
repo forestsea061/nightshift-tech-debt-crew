@@ -1,16 +1,42 @@
-# Night Shift 声称→证据对照表（2026-12-23 开工时版，收证据时更新）
+# Night Shift 声称→证据对照表（终局版，2026-12-23 21:00 CST 备包，数字截 21:45 快照 round-21）
 
-| 声称 | 证据 | 状态 2026-12-23 08:5x CST |
+| 声称 | 证据 | 状态 |
 |---|---|---|
-| Omega 读 SonarQube Cloud 快照并计划 | crew/night.py omega_plan() 把 sonar_snapshot 注入 prompt；runs/events.jsonl sonar_snapshot + model_call(omega_plan, zai:glm-4.5-flash) | 已实证：round-01 08:47 CST Omega rc=0，35.8s |
-| Tirion 无头改代码 | crew/night.py tirion_fix() 调 tirion --prompt；events.jsonl model_call(tirion_fix)；target/ 变更 | 冒烟实证 TIRION_SMOKE_OK（gemini-3.5-flash-lite）；round-01 进行中 |
-| 质量门过才算修复 | SonarQube Cloud 公开链接 https://sonarcloud.io/project/overview?id=forestsea061_nightshift-tech-debt-crew ；独立回读：60 ncloc、bugs/vuln/code_smells 0/0/0、open issues 0、分析 2026-12-21T06:46:05Z revision 30762de、quality gate status=NONE（无条件） | 基线已独立回读；gate=NONE 如实记录，不声称 gate PASS；本轮以测试套件为 round gate，README 已按此表述 |
-| ≥6h 无人值守运行 | runs/events.jsonl process_start 2026-12-23T00:46:55Z / 08:46:55 CST，total_seconds=22200（6h10m），约 15 分钟一轮 ×24；watchdog.log | 已启动，15:00 后收尾证据 |
-| 拔插头不重做 | 改述为「已 checkpoint 的步骤不重做」已落 README 与 crew/checkpoint.py docstring；drill.sh 约 10:47 CST 真实 kill -9 + watchdog 重启，runs/drill.log | 改述已落；演练已排期，待日志 |
-| 具体模型与 fallback | Omega 显式 glm-4.5-flash（冒烟 OMEGA_SMOKE_OK）；429/错误切 google gemini-3.5-flash-lite 并记 model_switch；Tirion build 角色 gemini-3.5-flash-lite；每轮 model_call 记模型名/耗时/429 | 已实证冒烟；切换事件待运行日志 |
-| morning report 产出 | crew/night.py morning_report() 每轮更新 runs/morning-report.md | 代码已落，样本随运行生成 |
+| Omega 读 SonarQube Cloud 快照并计划 | crew/night.py omega_plan() 注入 sonar_snapshot；events.jsonl sonar_snapshot 20 次 + model_call(omega_plan, zai:glm-4.5-flash) 尝试轮次全 rc=0；5 次 model_switch 到 google:gemini-3.5-flash-lite（round-10/12/18/21/22），round-10 实际计划出自 fallback 模型 | 已实证，含失败/切换原样日志 |
+| Tirion 无头改代码 | model_call(tirion_fix)；rc=0 仅 round-01/02/03/11 共 4 轮，done 轮中 rc=1 共 12 轮（home 权限被 VM 重启重置为主因）；冒烟 TIRION_SMOKE_OK，模型名以完成行日志为证（gemini-3.5-flash-lite），代码标签 tirion-default | 部分实证：真改码 4/21，明说完成率，不以 checkpoint done 冒充 |
+| Sonar 质量门 | 只声称静态分析快照：272 ncloc、bugs/vuln/code_smells 0/0/2、open issues 2（shell:S7688 ×2）、gate OK、revision 663f817（2026-12-23 晚 API 回读）；逐轮门是 target 测试套件（5 tests OK）；sonar_error 超时 5 次入日志 | 如实限定，不写 0 issues、不声称逐轮 Sonar 门 |
+| ≥6h 运行 | run2 15:16:50 CST 启动，21:45:02 快照跨度 23292s（6h28m12s），process_start 18 次，死区（事件间隔>120s）16 段累计 14383s（约 4.00h）、最长 1691s；人工干预 3 次（17:30 PATH 修复重启、17:34 与 20:58 chmod go-w ~） | 只声称墙钟 >6h + 反复重启恢复，不声称连续计算/零干预 |
+| 拔插头不重做 | 改述「已 checkpoint 的步骤不重做」；证据：18 次 process_start 后续跑、21 个 checkpoint 步；唯一例外 round-10 完成后再启动并失败（17:43:48/17:44:18），其余未重做；18:20 kill drill 无 drill.log，不声称演练通过 | 改述成立，演练声称删除 |
+| 模型与 fallback | Omega glm-4.5-flash 显式；429/错误切 google:gemini-3.5-flash-lite 且 model_switch 入日志；Tirion 模型名以日志完成行为证 | 已实证 |
+| morning report | runs/morning-report.md 每轮更新，终局版随提交包 | 已实证 |
+| run1 | 08:46 启动，VM 重启死区约 6h09m 无恢复钩子，forest 拍板放弃、15:16 重跑 run2 | 一句交代，不隐藏 |
+| 宿主 | 长跑在 Muse VM；Daytona 仅备用实证（sandbox started），未承载长跑 | 口径统一 |
+| 公开仓 | forestsea061/nightshift-tech-debt-crew HEAD 663f817（API 回读）；最终 README/target/runs 本次 push 给最终 commit（见包索引）；本地 run-night.sh 原版内嵌字面密钥绝不入仓 | 待批准 push |
 
-## 宿主
-- 正式运行宿主：Muse VM 无人值守进程 + watchdog（SonarQube Cloud 在 Daytona 出口不通、Tirion 二进制 640MB 不宜搬运，故未把长跑放 Daytona）。
-- Daytona 已实证可起：sandbox 836da02c-a75b-44fc-8ffd-09144b30cc38，state=started，1 CPU/1GiB/3GiB，autoStopInterval=10（备用宿主，未承载长跑）。
-- 公开仓 forestsea061/nightshift-tech-debt-crew 独立回读仍为单 commit 30762de（2026-12-21 push）；本目录为 2026-12-23 全新集成构建，尚未 push（push 前需 forest 确认，见开工日志）。
+
+## 轮次汇总表（21:45 快照，CST）
+
+| 轮次 | 开始 | 结束 | Omega | Tirion | 测试 | 状态 |
+|---|---|---|---|---|---|---|
+| round-01 | 15:16:51 | 15:18:00 | glm-4.5-flash rc=0 | rc=0 | 3 pass | round_done |
+| round-02 | 15:31:51 | 15:33:12 | glm-4.5-flash rc=0 | rc=0 | 4 pass | round_done |
+| round-03 | 15:46:51 | 15:48:27 | glm-4.5-flash rc=0 | rc=0 | 4 pass | round_done |
+| round-04 | 15:58:30 | 16:00:29 | glm-4.5-flash rc=0 | rc=1 | 4 pass | round_done |
+| round-05 | 16:04:20 | 16:04:31 | - | - | - | round_failed |
+| round-06 | 16:17:03 | 16:17:13 | - | - | - | round_failed |
+| round-07 | 16:35:51 | 16:36:01 | - | - | - | round_failed |
+| round-08 | 17:17:13 | 17:17:24 | - | - | - | round_failed |
+| round-09 | 17:28:48 | 17:28:59 | - | - | - | round_failed |
+| round-10 | 17:30:22,17:43:48 | 17:32:42 | gemini-3.5-flash-lite rc=0 | rc=1 | 4 pass | round_done +dup round_failed 17:44:18 |
+| round-11 | 17:45:22 | 17:46:28 | glm-4.5-flash rc=0 | rc=0 | 5 pass | round_done |
+| round-12 | 17:53:55,18:05:09,18:17:02 | 18:18:00 | gemini-3.5-flash-lite rc=0 | rc=1 | 5 pass | round_done |
+| round-13 | 18:40:36 | 18:42:02 | glm-4.5-flash rc=0 | rc=1 | 5 pass | round_done |
+| round-14 | 19:13:20 | 19:15:09 | glm-4.5-flash rc=0 | rc=1 | 5 pass | round_done |
+| round-15 | 19:41:42 | 19:43:36 | glm-4.5-flash rc=0 | rc=1 | 5 pass | round_done |
+| round-16 | 19:56:42 | 19:57:41 | glm-4.5-flash rc=0 | rc=1 | 5 pass | round_done |
+| round-17 | 20:17:04 | 20:17:36 | glm-4.5-flash rc=0 | rc=1 | 5 pass | round_done |
+| round-18 | 20:41:58 | 20:48:26 | gemini-3.5-flash-lite rc=0 | rc=1 | 5 pass | round_done |
+| round-19 | 20:56:58 | 20:58:31 | glm-4.5-flash rc=0 | rc=1 | 5 pass | round_done |
+| round-20 | 21:17:08 | 21:18:39 | glm-4.5-flash rc=0 | rc=1 | 5 pass | round_done |
+| round-21 | 21:28:20 | 21:33:45 | gemini-3.5-flash-lite rc=0 | rc=1 | 5 pass | round_done |
+| round-22 | 21:43:20 | - | glm-4.5-flash rc=0 | - | - | in_progress |
