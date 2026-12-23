@@ -1,0 +1,98 @@
+[
+  {
+    "id": "round-01",
+    "title": "Add type hints and docstrings to target/ledger.py total()"
+  },
+  {
+    "id": "round-02",
+    "title": "Add a test for total() with an empty list in target/tests"
+  },
+  {
+    "id": "round-03",
+    "title": "Add type hints and docstrings to by_category() in target/ledger.py"
+  },
+  {
+    "id": "round-04",
+    "title": "Add a test for by_category() with an empty list"
+  },
+  {
+    "id": "round-05",
+    "title": "Add type hints and docstrings to largest() in target/ledger.py"
+  },
+  {
+    "id": "round-06",
+    "title": "Add a test for largest() with an empty list"
+  },
+  {
+    "id": "round-07",
+    "title": "Add a validate_entry() helper rejecting negative amounts, with a test"
+  },
+  {
+    "id": "round-08",
+    "title": "Add a monthly_total(entries, month) helper, with a test"
+  },
+  {
+    "id": "round-09",
+    "title": "Replace manual accumulation loops with sum()/dict idioms where clearer, keep tests green"
+  },
+  {
+    "id": "round-10",
+    "title": "Add a README section in target/README.md describing the ledger API"
+  },
+  {
+    "id": "round-11",
+    "title": "Add a top_categories(entries, n) helper, with a test"
+  },
+  {
+    "id": "round-12",
+    "title": "Add input validation to total() for entries missing 'amount', with a test"
+  },
+  {
+    "id": "round-13",
+    "title": "Add a currency formatting helper format_amount(), with a test"
+  },
+  {
+    "id": "round-14",
+    "title": "Add a test for largest() tie-breaking behaviour and document it"
+  },
+  {
+    "id": "round-15",
+    "title": "Extract a shared _amount() accessor in ledger.py, keep tests green"
+  },
+  {
+    "id": "round-16",
+    "title": "Add a summary(entries) helper returning total/count/largest, with a test"
+  },
+  {
+    "id": "round-17",
+    "title": "Add docstring examples (doctest style) to ledger.py functions"
+  },
+  {
+    "id": "round-18",
+    "title": "Add a filter_by_category(entries, category) helper, with a test"
+  },
+  {
+    "id": "round-19",
+    "title": "Review ledger.py for naming consistency and rename anything unclear, keep tests green"
+  },
+  {
+    "id": "round-20",
+    "title": "Add a test covering by_category() with a single entry"
+  },
+  {
+    "id": "round-21",
+    "title": "Add an average(entries) helper handling the empty case, with a test"
+  },
+  {
+    "id": "round-22",
+    "title": "Add a CHANGELOG.md in target/ listing tonight's changes so far"
+  },
+  {
+    "id": "round-23",
+    "title": "Final tidy: ensure every public function in ledger.py has a docstring"
+  },
+  {
+    "id": "round-24",
+    "title": "Final review: run the full test suite and note results in target/CHANGELOG.md"
+  }
+]

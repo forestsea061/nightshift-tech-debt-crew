@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 .omega/
+runs/*
+!runs/.gitkeep
+.env
